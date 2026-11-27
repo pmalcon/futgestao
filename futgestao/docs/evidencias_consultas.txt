@@ -1,0 +1,95 @@
+=== CONSULTA 1 (JOIN) ===
+-- Consulta 1 (JOIN): pedidos com responsável, plano e total. Usada na tabela do painel.
+SELECT p.id, c.nome AS responsavel, p.nome_atleta, pl.nome AS plano,
+       p.quantidade, ROUND(p.quantidade * pl.preco_mensal, 2) AS total,
+       p.status, p.data
+FROM pedidos p
+JOIN clientes c ON c.id  = p.cliente_id
+JOIN planos  pl ON pl.id = p.plano_id
+WHERE p.status = 'pendente'
+ORDER BY p.data DESC;
+
+id | responsavel        | nome_atleta         | plano              | quantidade | total | status   | data               
+---+--------------------+---------------------+--------------------+------------+-------+----------+--------------------
+76 | Rosângela Rocha    | Thiago Rocha        | Treino de Goleiros | 3          | 209.7 | pendente | 2026-11-13 20:45:00
+75 | Elisângela Pereira | Bernardo Pereira    | Futsal Sub-11      | 3          | 299.7 | pendente | 2026-11-12 16:10:00
+74 | Carlos Lima        | Gabriel Lima        | Futsal Sub-11      | 2          | 199.8 | pendente | 2026-11-11 18:10:00
+73 | Fernando Lima      | Rodrigo Lima        | Futsal Sub-11      | 1          | 99.9  | pendente | 2026-11-10 12:30:00
+71 | Cristina Dias      | Lucca Dias          | Competição Sub-15  | 3          | 359.7 | pendente | 2026-11-08 12:40:00
+68 | Vanessa Oliveira   | Francisco Oliveira  | Campo Sub-13       | 1          | 109.9 | pendente | 2026-11-05 09:00:00
+61 | Ana Sampaio        | Lucas Sampaio       | Fundamentos Sub-9  | 1          | 89.9  | pendente | 2026-10-27 20:45:00
+55 | Kelly Cavalcante   | Bernardo Cavalcante | Campo Sub-13       | 2          | 219.8 | pendente | 2026-10-23 10:00:00
+54 | Fernanda Fernandez | Enzo Fernandez      | Campo Sub-13       | 1          | 109.9 | pendente | 2026-10-22 14:10:00
+53 | Aline Fernandes    | Diego Fernandes     | Competição Sub-15  | 1          | 119.9 | pendente | 2026-10-22 09:40:00
+51 | Elisângela Pereira | Bernardo Pereira    | Treino de Goleiros | 1          | 69.9  | pendente | 2026-10-20 19:40:00
+45 | Juliana Ferreira   | Enzo Ferreira       | Fundamentos Sub-9  | 2          | 179.8 | pendente | 2026-10-13 18:00:00
+44 | Fernando Gomes     | Guilherme Gomes     | Treino de Goleiros | 3          | 209.7 | pendente | 2026-10-12 19:10:00
+43 | Antônio Guimarães  | Gustavo Guimarães   | Campo Sub-13       | 6          | 659.4 | pendente | 2026-10-11 19:15:00
+35 | Ricardo Silva      | Murilo Silva        | Campo Sub-13       | 1          | 109.9 | pendente | 2026-10-03 14:15:00
+34 | Rodrigo Fernandes  | Laura Fernandes     | Competição Sub-15  | 3          | 359.7 | pendente | 2026-10-01 11:10:00
+33 | Renata Paiva       | Benício Paiva       | Fundamentos Sub-9  | 6          | 539.4 | pendente | 2026-09-30 20:00:00
+32 | Ana Rocha          | Mateus Rocha        | Futsal Sub-11      | 3          | 299.7 | pendente | 2026-09-30 18:15:00
+30 | Hélio Freitas      | Felipe Freitas      | Competição Sub-15  | 1          | 119.9 | pendente | 2026-09-23 12:10:00
+26 | Sérgio Fernandes   | Luan Fernandes      | Competição Sub-15  | 2          | 239.8 | pendente | 2026-09-13 15:15:00
+18 | Elisângela Pereira | Felipe Pereira      | Fundamentos Sub-9  | 1          | 89.9  | pendente | 2026-08-28 12:15:00
+15 | Márcio Sampaio     | Manuela Sampaio     | Fundamentos Sub-9  | 1          | 89.9  | pendente | 2026-08-26 14:45:00
+5  | Camila Lima        | Emanuel Lima        | Futsal Sub-11      | 1          | 99.9  | pendente | 2026-08-15 11:00:00
+
+=== CONSULTA 2 (agregação) ===
+-- Consulta 2 (agregação): receita e quantidade de pedidos pagos por plano. Usada no resumo do painel.
+SELECT pl.nome AS plano, COUNT(p.id) AS pedidos_pagos,
+       ROUND(COALESCE(SUM(p.quantidade * pl.preco_mensal), 0), 2) AS receita
+FROM planos pl
+LEFT JOIN pedidos p ON p.plano_id = pl.id AND p.status = 'pago'
+GROUP BY pl.id
+ORDER BY receita DESC;
+
+plano              | pedidos_pagos | receita
+-------------------+---------------+--------
+Competição Sub-15  | 11            | 4316.4 
+Campo Sub-13       | 11            | 3406.9 
+Futsal Sub-11      | 11            | 3396.6 
+Fundamentos Sub-9  | 11            | 2786.9 
+Treino de Goleiros | 3             | 419.4  
+
+=== Contagem de linhas por tabela ===
+tabela   | linhas
+---------+-------
+clientes | 65    
+planos   | 5     
+pedidos  | 76    
+contatos | 6     
+
+=== Integridade: FK impede pedido para cliente inexistente ===
+Rejeitado pelo banco: IntegrityError: FOREIGN KEY constraint failed
+
+=== POST /api/pedidos (cadastro) ===
+Entrada: {"nome": "Maria Souza", "email": "maria@example.com", "telefone": "(86) 98888-7777", "nome_atleta": "João Souza", "plano_id": 2, "quantidade": 2}
+Saída (201): {"id": 77, "plano": "Futsal Sub-11", "status": "pendente", "total": 199.8}
+
+=== POST /api/pedidos (validação, 400) ===
+Entrada: {"nome": "Maria Souza", "email": "invalido", "telefone": "(86) 98888-7777", "nome_atleta": "João Souza", "plano_id": 2, "quantidade": 99}
+Saída (400): {"erro": "Dados inválidos.", "erros": {"email": "Informe um e-mail válido.", "quantidade": "Use um valor entre 1 e 12."}}
+
+=== GET /api/pedidos?status=pendente (consulta com JOIN, admin) ===
+Saída (200): [{"data": "2026-11-21 02:57:56", "email": "maria@example.com", "id": 77, "nome_atleta": "João Souza", "plano": "Futsal Sub-11", "quantidade": 2, "responsavel": "Maria Souza", "status": "pendente", "telefone": "86988887777", "total": 199.8}, {"data": "2026-11-13 20:45:00", "email": "rosangela.rocha.42@example.com", "id": 76, "nome_atleta": "Thiago Rocha", "plano": "Treino de Goleiros", "quantidade": 3, "responsavel": "Rosângela Rocha", "status": "pendente", "telefone": "86900000042", "total": 209.7}, {"data": "2026-11-12 16:10:00", "email": "elisangela.pereira.1@example.com", "id": 75, "nome_at
+
+=== PATCH /api/pedidos/77 (atualização) ===
+Entrada: {"status": "cancelado"}
+Saída (200): {"ok": true}
+
+=== DELETE /api/pedidos/77 (exclusão controlada) ===
+Saída (200): {"ok": true}
+
+=== DELETE /api/pedidos/76 (bloqueado: não está cancelado, 409) ===
+Saída (409): {"erro": "Só é possível excluir pedidos cancelados."}
+
+=== GET /api/pedidos sem token (401) ===
+Saída (401): {"erro": "Token de administrador inválido."}
+
+=== GET /api/resumo (agregação) ===
+Saída (200): {"clientes": 66, "contatos": 6, "pagos": 47, "pedidos": 76, "pendentes": 23, "por_plano": [{"pedidos_pagos": 11, "plano": "Competição Sub-15", "receita": 4316.4}, {"pedidos_pagos": 11, "plano": "Campo Sub-13", "receita": 3406.9}, {"pedidos_pagos": 11, "plano": "Futsal Sub-11", "receita": 3396.6}, {"pedidos_pagos": 11, "plano": "Fundamentos Sub-9", "receita": 2786.9}, {"pedidos_pagos": 3, "plano": "Treino de Goleiros", "receita": 419.4}], "receita": 14326.2}
+
+=== POST /api/chat (IA; sem chave = modo offline) ===
+Entrada: {"mensagem": "Quanto custa o plano Sub-11?", "historico": []}
+Saída (200): {"origem": "offline", "resposta": "O plano Futsal Sub-11 custa R$ 99,90 por mês e tem 4 vagas. Treino tático de futsal, jogos-treino e participação em campeonatos. 3x por semana. Para garantir a vaga, use o formulário de Matrícula."}

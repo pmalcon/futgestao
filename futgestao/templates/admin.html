@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Painel - FutGestão</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" type="image/png" href="/static/images/favicon.png">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/admin.css">
+</head>
+<body>
+<div id="login" class="container login-box">
+    <form class="card form" id="login-form">
+        <h2 style="margin-bottom:6px">Área da equipe</h2>
+        <p class="muted small" style="margin-bottom:18px">Informe o token definido em <code>ADMIN_TOKEN</code> no arquivo .env.</p>
+        <div class="form-group"><label for="token">Token</label><input id="token" type="password" autocomplete="current-password" required></div>
+        <button class="btn btn-primary btn-block" type="submit">Entrar</button>
+        <p class="form-feedback err" id="login-erro"></p>
+        <p style="margin-top:14px"><a href="/" class="small">← Voltar ao site</a></p>
+    </form>
+</div>
+
+<div id="painel" hidden>
+    <aside class="sidebar">
+        <div>
+            <a href="/" class="brand"><span class="brand-icon"><img src="/static/images/logo.png" alt="" width="40" height="40"></span>
+                <span class="brand-text">Fut<span>Gestão</span><small>Painel da equipe</small></span></a>
+            <ul class="nav-menu" id="menu">
+                <li><button data-tab="painel" class="active"><i class="fa-solid fa-chart-pie"></i> Painel Geral</button></li>
+                <li><button data-tab="atletas"><i class="fa-solid fa-users"></i> Atletas & Turmas</button></li>
+                <li><button data-tab="formacao"><i class="fa-solid fa-chess-board"></i> Formação do Time</button></li>
+                <li><button data-tab="chamada"><i class="fa-solid fa-clipboard-user"></i> Beira de Campo</button></li>
+                <li><button data-tab="financeiro"><i class="fa-solid fa-sack-dollar"></i> Financeiro</button></li>
+                <li><button data-tab="planos"><i class="fa-solid fa-tags"></i> Planos</button></li>
+                <li><button data-tab="mensagens"><i class="fa-solid fa-envelope"></i> Mensagens</button></li>
+            </ul>
+        </div>
+        <div class="side-foot">
+            <a class="btn btn-outline-light btn-sm" href="/">Ver site</a>
+            <button class="btn btn-outline-light btn-sm" id="sair">Sair</button>
+        </div>
+    </aside>
+
+    <div class="main-wrapper">
+        <header class="top-header">
+            <h1 id="titulo">Painel Geral</h1>
+            <button class="btn btn-primary" id="btn-novo"><i class="fa-solid fa-plus"></i> Novo Atleta</button>
+        </header>
+        <main class="content-body">
+
+            <section class="tab active" id="tab-painel">
+                <div class="metrics" id="metricas" style="margin-bottom:20px"></div>
+                <div class="grid-2">
+                    <div class="card"><div class="card-head"><h2>Últimas matrículas</h2></div>
+                        <div class="table-wrap"><table><thead><tr><th>Atleta</th><th>Turma</th><th>Total</th><th>Status</th></tr></thead><tbody id="tb-ultimas"></tbody></table></div></div>
+                    <div class="card"><div class="card-head"><h2>Receita por plano</h2></div>
+                        <div class="table-wrap"><table><thead><tr><th>Plano</th><th>Pagos</th><th>Receita</th></tr></thead><tbody id="tb-resumo"></tbody></table></div></div>
+                </div>
+            </section>
+
+            <section class="tab" id="tab-atletas">
+                <div class="card">
+                    <div class="card-head"><div class="toolbar">
+                        <input id="busca" placeholder="Buscar atleta ou responsável..." aria-label="Buscar">
+                        <select id="filtro-plano" aria-label="Turma"><option value="">Todas as turmas</option></select>
+                        <select id="filtro-status" aria-label="Status"><option value="">Todos</option><option value="pendente">Pendentes</option><option value="pago">Pagos</option><option value="cancelado">Cancelados</option></select>
+                    </div></div>
+                    <div class="table-wrap"><table><thead><tr><th>Atleta</th><th>Turma</th><th>Responsável</th><th>Contato</th><th>Status</th><th>Ações</th></tr></thead><tbody id="tb-atletas"></tbody></table></div>
+                </div>
+            </section>
+
+            <section class="tab" id="tab-formacao">
+                <div class="card">
+                    <div class="card-head"><div class="toolbar">
+                        <select id="f-plano" aria-label="Turma"></select>
+                        <select id="f-formacao" aria-label="Formação"><option>4-3-3</option><option>4-4-2</option><option>3-5-2</option><option>4-2-3-1</option><option>3-4-3</option></select>
+                    </div>
+                    <div class="toolbar"><button class="btn btn-outline btn-sm" id="f-limpar">Limpar time</button><button class="btn btn-primary btn-sm" id="f-salvar"><i class="fa-solid fa-check"></i> Salvar formação</button></div></div>
+                    <p class="muted small" style="margin-bottom:14px">Escolha um atleta na lista e clique na posição do campo. Para trocar dois titulares, clique em um e depois no outro. Clique de novo no selecionado para tirá-lo do time.</p>
+                    <div class="lineup">
+                        <div class="pitch" id="campo"></div>
+                        <div><h3 id="f-cont" style="font-size:16px"></h3><div class="bench" id="f-reservas"></div>
+                            <small class="muted">• = mensalidade pendente</small></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="tab" id="tab-chamada">
+                <div class="card" style="max-width:640px">
+                    <div class="card-head"><div class="toolbar"><select id="c-plano" aria-label="Turma"></select><input type="date" id="c-data" aria-label="Data"></div>
+                        <button class="btn btn-primary btn-sm" id="c-salvar"><i class="fa-solid fa-check"></i> Salvar chamada</button></div>
+                    <div id="c-lista"></div>
+                </div>
+            </section>
+
+            <section class="tab" id="tab-financeiro">
+                <div class="card">
+                    <div class="card-head"><h2>Mensalidades</h2><span class="muted small">Cobrança manual: a mensagem com o PIX abre no WhatsApp do responsável.</span></div>
+                    <div class="table-wrap"><table><thead><tr><th>Atleta</th><th>Responsável</th><th>Data</th><th>Total</th><th>Status</th><th>Ação</th></tr></thead><tbody id="tb-fin"></tbody></table></div>
+                </div>
+            </section>
+
+            <section class="tab" id="tab-planos">
+                <div class="card">
+                    <div class="table-wrap"><table><thead><tr><th>Plano</th><th>Categoria</th><th>Preço/mês</th><th>Vagas</th><th>Disponível</th><th>Ações</th></tr></thead><tbody id="tb-planos"></tbody></table></div>
+                    <form id="form-plano" class="admin-form" novalidate>
+                        <div class="form-group"><label for="n-nome">Nome</label><input id="n-nome" name="nome" required minlength="3" maxlength="60"></div>
+                        <div class="form-group"><label for="n-cat">Categoria</label><select id="n-cat" name="categoria"><option>Sub-7</option><option>Sub-9</option><option>Sub-11</option><option>Sub-13</option><option>Sub-15</option><option>Geral</option></select></div>
+                        <div class="form-group"><label for="n-preco">Preço/mês</label><input id="n-preco" name="preco_mensal" type="number" step="0.01" min="0.01" required></div>
+                        <div class="form-group"><label for="n-vagas">Vagas</label><input id="n-vagas" name="vagas" type="number" min="0" required></div>
+                        <div class="form-group" style="grid-column:1/-1"><label for="n-desc">Descrição</label><input id="n-desc" name="descricao" required minlength="10" maxlength="300"></div>
+                        <button class="btn btn-primary" type="submit">Cadastrar plano</button>
+                    </form>
+                </div>
+            </section>
+
+            <section class="tab" id="tab-mensagens">
+                <div class="card"><div class="table-wrap"><table><thead><tr><th>Data</th><th>Nome</th><th>E-mail</th><th>Mensagem</th><th></th></tr></thead><tbody id="tb-contatos"></tbody></table></div></div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<div class="modal" id="modal" hidden>
+    <form class="card form" id="form-atleta" novalidate>
+        <div class="card-head"><h2>Cadastrar novo atleta</h2><button type="button" class="btn btn-outline btn-sm" data-act="fechar">Fechar</button></div>
+        <div class="form-group"><label for="a-atleta">Nome do atleta</label><input id="a-atleta" name="nome_atleta" required minlength="3" maxlength="80"></div>
+        <div class="form-group"><label for="a-plano">Turma</label><select id="a-plano" name="plano_id" required></select></div>
+        <div class="form-group"><label for="a-nome">Responsável</label><input id="a-nome" name="nome" required minlength="3" maxlength="80"></div>
+        <div class="form-row">
+            <div class="form-group"><label for="a-email">E-mail</label><input id="a-email" name="email" type="email" required></div>
+            <div class="form-group"><label for="a-tel">WhatsApp</label><input id="a-tel" name="telefone" type="tel" required placeholder="(86) 90000-0000"></div>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Salvar atleta</button>
+        <p class="form-feedback err" id="a-erro"></p>
+    </form>
+</div>
+<script src="/static/js/admin.js"></script>
+</body>
+</html>

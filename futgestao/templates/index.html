@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FutGestão - Escolinha de Futebol CT Craques do Futuro</title>
+    <meta name="description" content="Matricule seu filho na escolinha de futebol CT Craques do Futuro. Planos por categoria, aula experimental gratuita e assistente virtual.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" type="image/png" href="/static/images/favicon.png">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+    <div class="container header-inner">
+        <a href="#inicio" class="brand" aria-label="FutGestão - início">
+            <span class="brand-icon"><img src="/static/images/logo.png" alt="" width="40" height="40"></span>
+            <span class="brand-text">Fut<span>Gestão</span><small>CT Craques do Futuro</small></span>
+        </a>
+        <button class="menu-toggle" id="menu-toggle" aria-label="Abrir menu" aria-expanded="false"><i class="fa-solid fa-bars"></i></button>
+        <nav id="main-nav" class="main-nav" aria-label="Navegação principal">
+            <a href="#inicio">Início</a>
+            <a href="#sobre">Sobre</a>
+            <a href="#planos">Planos</a>
+            <a href="#matricula">Matrícula</a>
+            <a href="#contato">Contato</a>
+        </nav>
+    </div>
+</header>
+
+<main>
+    <!-- INÍCIO -->
+    <section id="inicio" class="hero">
+        <div class="container hero-grid">
+            <div class="hero-text">
+                <span class="badge">Aula experimental gratuita</span>
+                <h1>Seu filho pode ser o próximo <em>craque</em>.</h1>
+                <p>Escolinha de futebol para crianças e adolescentes de 7 a 15 anos, com treinadores qualificados, turmas por idade e acompanhamento de perto para as famílias.</p>
+                <div class="hero-actions">
+                    <a href="#planos" class="btn btn-primary">Ver planos</a>
+                    <a href="#contato" class="btn btn-outline-light">Falar com a gente</a>
+                </div>
+                <ul class="hero-stats">
+                    <li><strong>4</strong> turmas</li>
+                    <li><strong>3x</strong> treinos por semana</li>
+                    <li><strong>Sub-9 a Sub-15</strong></li>
+                </ul>
+            </div>
+            <div class="hero-img">
+                <img src="/static/images/hero.webp" alt="Ilustração de um campo de futebol visto de cima com uma bola em destaque" width="1024" height="832" fetchpriority="high">
+            </div>
+        </div>
+    </section>
+
+    <!-- SOBRE -->
+    <section id="sobre" class="section">
+        <div class="container">
+            <div class="section-title">
+                <span class="eyebrow">Sobre a escolinha</span>
+                <h2>Futebol com método, diversão e valores</h2>
+                <p>A CT Craques do Futuro nasceu para formar atletas e, principalmente, pessoas. Cada turma tem foco na idade: brincadeira para os pequenos, tática e preparo físico para os maiores.</p>
+            </div>
+            <div class="sobre-img"><img src="/static/images/sobre.webp" alt="Dois atletas treinando com bolas e cones em uma quadra com gols ao fundo" width="1024" height="338" loading="lazy"></div>
+            <div class="cards cards-4">
+                <article class="card feature">
+                    <div class="icon"><i class="fa-solid fa-user-graduate"></i></div>
+                    <h3>Treinadores qualificados</h3>
+                    <p>Equipe com formação em Educação Física e experiência com a base.</p>
+                </article>
+                <article class="card feature">
+                    <div class="icon"><i class="fa-solid fa-people-group"></i></div>
+                    <h3>Turmas por idade</h3>
+                    <p>Do Sub-9 ao Sub-15, com grupos pequenos e atenção individual.</p>
+                </article>
+                <article class="card feature">
+                    <div class="icon"><i class="fa-solid fa-trophy"></i></div>
+                    <h3>Campeonatos</h3>
+                    <p>Jogos-treino e participação em copas regionais ao longo do ano.</p>
+                </article>
+                <article class="card feature">
+                    <div class="icon"><i class="fa-solid fa-mobile-screen"></i></div>
+                    <h3>Gestão digital</h3>
+                    <p>Matrícula online, controle de presença e comunicação rápida com os pais.</p>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <!-- PLANOS -->
+    <section id="planos" class="section section-alt">
+        <div class="container">
+            <div class="section-title">
+                <span class="eyebrow">Planos</span>
+                <h2>Escolha a turma ideal</h2>
+                <p>Valores mensais e vagas atualizados direto do nosso sistema.</p>
+            </div>
+            <div class="filters" id="filtros" role="group" aria-label="Filtrar por categoria"></div>
+            <div class="cards cards-3" id="lista-planos" aria-live="polite">
+                <p class="muted">Carregando planos...</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- MATRÍCULA -->
+    <section id="matricula" class="section">
+        <div class="container form-layout">
+            <div class="section-title left">
+                <span class="eyebrow">Matrícula</span>
+                <h2>Garanta a vaga do seu atleta</h2>
+                <p>Preencha os dados abaixo. Sua solicitação fica registrada como <strong>pendente</strong> e nossa equipe entra em contato para combinar o pagamento. Nenhuma cobrança é feita pelo site.</p>
+                <ul class="checklist">
+                    <li><i class="fa-solid fa-circle-check"></i> Aula experimental gratuita</li>
+                    <li><i class="fa-solid fa-circle-check"></i> Sem taxa de matrícula</li>
+                    <li><i class="fa-solid fa-circle-check"></i> Cancelamento simples</li>
+                </ul>
+            </div>
+            <form id="form-pedido" class="card form" novalidate>
+                <div class="form-group">
+                    <label for="p-nome">Nome do responsável</label>
+                    <input id="p-nome" name="nome" type="text" autocomplete="name" minlength="3" maxlength="80" required placeholder="Ex: Roberto Santos">
+                    <small class="field-error" data-erro="nome"></small>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="p-email">E-mail</label>
+                        <input id="p-email" name="email" type="email" autocomplete="email" maxlength="120" required placeholder="voce@exemplo.com">
+                        <small class="field-error" data-erro="email"></small>
+                    </div>
+                    <div class="form-group">
+                        <label for="p-telefone">WhatsApp</label>
+                        <input id="p-telefone" name="telefone" type="tel" autocomplete="tel" required placeholder="(86) 90000-0000">
+                        <small class="field-error" data-erro="telefone"></small>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="p-atleta">Nome do atleta</label>
+                    <input id="p-atleta" name="nome_atleta" type="text" minlength="3" maxlength="80" required placeholder="Ex: Enzo Gabriel Santos">
+                    <small class="field-error" data-erro="nome_atleta"></small>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="p-plano">Plano</label>
+                        <select id="p-plano" name="plano_id" required></select>
+                        <small class="field-error" data-erro="plano_id"></small>
+                    </div>
+                    <div class="form-group">
+                        <label for="p-qtd">Meses contratados</label>
+                        <input id="p-qtd" name="quantidade" type="number" min="1" max="12" value="1" required>
+                        <small class="field-error" data-erro="quantidade"></small>
+                    </div>
+                </div>
+                <div class="total-box">Total estimado: <strong id="total-estimado">R$ 0,00</strong></div>
+                <button type="submit" class="btn btn-primary btn-block">Solicitar matrícula</button>
+                <p class="form-feedback" id="feedback-pedido" role="status"></p>
+            </form>
+        </div>
+    </section>
+
+    <!-- CONTATO -->
+    <section id="contato" class="section section-alt">
+        <div class="container form-layout">
+            <div class="section-title left">
+                <span class="eyebrow">Contato</span>
+                <h2>Ficou com dúvida?</h2>
+                <p>Envie uma mensagem ou fale com o Léo, nosso assistente virtual, no canto da tela.</p>
+                <ul class="contact-list">
+                    <li><i class="fa-solid fa-location-dot"></i> Rua das Palmeiras, 120 - Teresina/PI</li>
+                    <li><i class="fa-solid fa-clock"></i> Seg a sex, 16h às 19h · Sáb, 8h às 11h</li>
+                    <li><i class="fa-brands fa-whatsapp"></i> (86) 90000-0000</li>
+                </ul>
+                <p class="muted small">Endereço e telefone fictícios, usados apenas para demonstração.</p>
+            </div>
+            <form id="form-contato" class="card form" novalidate>
+                <div class="form-group">
+                    <label for="c-nome">Seu nome</label>
+                    <input id="c-nome" name="nome" type="text" minlength="3" maxlength="80" required>
+                    <small class="field-error" data-erro="nome"></small>
+                </div>
+                <div class="form-group">
+                    <label for="c-email">E-mail</label>
+                    <input id="c-email" name="email" type="email" maxlength="120" required>
+                    <small class="field-error" data-erro="email"></small>
+                </div>
+                <div class="form-group">
+                    <label for="c-msg">Mensagem</label>
+                    <textarea id="c-msg" name="mensagem" rows="4" minlength="5" maxlength="1000" required></textarea>
+                    <small class="field-error" data-erro="mensagem"></small>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Enviar mensagem</button>
+                <p class="form-feedback" id="feedback-contato" role="status"></p>
+            </form>
+        </div>
+    </section>
+</main>
+
+<footer class="site-footer">
+    <div class="container footer-grid">
+        <div>
+            <a href="#inicio" class="brand brand-light"><span class="brand-icon"><img src="/static/images/logo.png" alt="" width="40" height="40"></span>
+                <span class="brand-text">Fut<span>Gestão</span></span></a>
+            <p>Escolinha de futebol CT Craques do Futuro. Formando atletas e cidadãos.</p>
+        </div>
+        <div>
+            <h4>Navegação</h4>
+            <a href="#inicio">Início</a><a href="#sobre">Sobre</a><a href="#planos">Planos</a><a href="#matricula">Matrícula</a><a href="#contato">Contato</a>
+        </div>
+        <div>
+            <h4>Contato</h4>
+            <p>Rua das Palmeiras, 120 - Teresina/PI</p>
+            <p>(86) 90000-0000</p>
+            <a href="/admin">Área da equipe</a>
+        </div>
+    </div>
+    <div class="footer-bottom">Projeto acadêmico AV3 · PIT · Dados fictícios · © 2026 FutGestão</div>
+</footer>
+
+<!-- CHATBOT -->
+<button class="chat-fab" id="chat-fab" aria-label="Abrir chat com o Léo"><i class="fa-solid fa-comment-dots"></i></button>
+<section class="chat" id="chat" aria-label="Chat com o Léo" hidden>
+    <header class="chat-head">
+        <span class="chat-avatar">L</span>
+        <div><strong>Léo, o Capitão</strong><small id="chat-modo">Assistente da escolinha</small></div>
+        <button id="chat-close" aria-label="Fechar chat"><i class="fa-solid fa-xmark"></i></button>
+    </header>
+    <div class="chat-body" id="chat-body" aria-live="polite"></div>
+    <div class="chat-chips" id="chat-chips">
+        <button type="button">Quais os preços?</button>
+        <button type="button">Quais os horários?</button>
+        <button type="button">Como me matriculo?</button>
+    </div>
+    <form class="chat-form" id="chat-form">
+        <input id="chat-input" type="text" maxlength="500" placeholder="Digite sua dúvida..." autocomplete="off" required aria-label="Mensagem para o Léo">
+        <button type="submit" aria-label="Enviar"><i class="fa-solid fa-paper-plane"></i></button>
+    </form>
+</section>
+
+<script src="/static/js/main.js"></script>
+</body>
+</html>

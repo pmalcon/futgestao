@@ -1,0 +1,18 @@
+Consulta analisada:
+SELECT p.id, c.nome, pl.nome, p.status, p.data
+FROM pedidos p
+JOIN clientes c ON c.id = p.cliente_id
+JOIN planos pl ON pl.id = p.plano_id
+WHERE p.status = 'pendente'
+ORDER BY p.data DESC
+
+== ANTES do índice idx_pedidos_status_data ==
+SCAN p
+SEARCH c USING INTEGER PRIMARY KEY (rowid=?)
+SEARCH pl USING INTEGER PRIMARY KEY (rowid=?)
+USE TEMP B-TREE FOR ORDER BY
+
+== DEPOIS do índice idx_pedidos_status_data ==
+SEARCH p USING INDEX idx_pedidos_status_data (status=?)
+SEARCH c USING INTEGER PRIMARY KEY (rowid=?)
+SEARCH pl USING INTEGER PRIMARY KEY (rowid=?)
