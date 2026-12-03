@@ -20,13 +20,24 @@ CREATE TABLE IF NOT EXISTS planos (
 );
 
 CREATE TABLE IF NOT EXISTS pedidos (
-    id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    cliente_id   INTEGER NOT NULL REFERENCES clientes(id) ON DELETE RESTRICT,
-    plano_id     INTEGER NOT NULL REFERENCES planos(id)   ON DELETE RESTRICT,
-    nome_atleta  TEXT NOT NULL CHECK (length(nome_atleta) BETWEEN 3 AND 80),
-    quantidade   INTEGER NOT NULL CHECK (quantidade BETWEEN 1 AND 12),  -- meses contratados
-    data         TEXT NOT NULL DEFAULT (datetime('now')),
-    status       TEXT NOT NULL DEFAULT 'pendente' CHECK (status IN ('pendente','pago','cancelado'))
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    cliente_id     INTEGER NOT NULL REFERENCES clientes(id) ON DELETE RESTRICT,
+    plano_id       INTEGER NOT NULL REFERENCES planos(id)   ON DELETE RESTRICT,
+    nome_atleta    TEXT NOT NULL CHECK (length(nome_atleta) BETWEEN 3 AND 80),
+    quantidade     INTEGER NOT NULL CHECK (quantidade BETWEEN 1 AND 12),
+    preco_unitario REAL NOT NULL CHECK (preco_unitario > 0),
+    valor_total    REAL NOT NULL CHECK (valor_total > 0),
+    data           TEXT NOT NULL DEFAULT (datetime('now')),
+    status         TEXT NOT NULL DEFAULT 'pendente' CHECK (status IN ('pendente','pago','cancelado'))
+);
+
+CREATE TABLE IF NOT EXISTS pagamentos (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    pedido_id  INTEGER NOT NULL REFERENCES pedidos(id) ON DELETE CASCADE,
+    valor      REAL NOT NULL CHECK (valor > 0),
+    metodo     TEXT NOT NULL DEFAULT 'pix' CHECK (metodo IN ('pix','dinheiro','cartao','transferencia')),
+    status     TEXT NOT NULL DEFAULT 'pendente' CHECK (status IN ('pendente','confirmado','estornado')),
+    registrado_em TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
 CREATE TABLE IF NOT EXISTS contatos (
@@ -40,7 +51,7 @@ CREATE TABLE IF NOT EXISTS contatos (
 CREATE TABLE IF NOT EXISTS escalacoes (
     plano_id      INTEGER PRIMARY KEY REFERENCES planos(id) ON DELETE CASCADE,
     formacao      TEXT NOT NULL,
-    titulares     TEXT NOT NULL DEFAULT '{}',  -- JSON {posicao: pedido_id}
+    titulares     TEXT NOT NULL DEFAULT '{}',
     atualizado_em TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
