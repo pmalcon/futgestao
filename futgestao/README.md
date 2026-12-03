@@ -31,7 +31,7 @@ Acesse `http://127.0.0.1:5000` (site) e `http://127.0.0.1:5000/admin` (painel, p
 
 Na primeira execução o banco `futgestao.db` é criado automaticamente a partir de `schema.sql`, `indice.sql` e `seed.sql`. Os dados de demonstração (100% fictícios) trazem **4 turmas (Sub-9, Sub-11, Sub-13 e Sub-15) com 16 atletas ativos cada**, ou seja, um time e meio (11 titulares + 5 reservas), mais o treino de goleiros, 65 responsáveis (alguns com irmãos em turmas diferentes), pedidos pagos, pendentes e cancelados. Para recriar do zero, apague o arquivo `futgestao.db`.
 
-Testes automatizados: `python -m unittest discover -s tests -v`
+Testes automatizados (19 testes em `tests/test_api.py`, cada um com banco temporário novo): `python -m unittest discover -s tests -v`
 Plano de consulta antes/depois do índice: `python docs/explain.py`
 Resultados reais das consultas e exemplos da API (para prints do relatório): `python docs/evidencias.py`
 Checklist dos requisitos da AV3: `docs/CHECKLIST_AV3.md`
@@ -54,9 +54,9 @@ Checklist dos requisitos da AV3: `docs/CHECKLIST_AV3.md`
 ## Funcionalidades
 - Site com cabeçalho, logomarca, menu (Início, Sobre, Planos, Matrícula, Contato), seções, rodapé e layout responsivo.
 - Cards em CSS grid (benefícios e planos); os planos vêm do banco, com filtro por categoria e vagas em tempo real.
-- **Formulário de matrícula** (cria/atualiza o responsável, registra o pedido e baixa uma vaga, em transação).
+- **Formulário de matrícula** (cria/atualiza o responsável, registra o pedido com o preço da época e baixa uma vaga, em transação).
 - **Formulário de contato** (grava no banco).
-- **Painel da equipe** (`/admin`, protegido por token): lista pedidos (JOIN), muda status, exclui pedidos cancelados, resume receita por plano (agregação), cadastra/edita/exclui planos e gerencia mensagens.
+- **Painel da equipe** (`/admin`, protegido por token): lista pedidos (JOIN), muda status, exclui pedidos cancelados, resume receita por plano (agregação), cadastra/edita/exclui planos, gerencia mensagens, escalações e presenças.
 - Validação no servidor, mensagens de erro por campo e escape de HTML no front-end.
 
 ## Integração com Inteligência Artificial
@@ -70,11 +70,14 @@ O assistente **Léo, o Capitão** responde dúvidas de pais sobre planos, preço
 
 ## Banco de dados e backend
 
-### Modelo de dados
+### Modelo de dados (7 tabelas)
 ```mermaid
 erDiagram
     CLIENTES ||--o{ PEDIDOS : faz
     PLANOS   ||--o{ PEDIDOS : "é contratado em"
+    PEDIDOS  ||--o{ PAGAMENTOS : gera
+    PLANOS   ||--o| ESCALACOES : possui
+    PEDIDOS  ||--o{ PRESENCAS : registra
     CLIENTES { int id PK
                text nome
                text email UK
@@ -92,29 +95,46 @@ erDiagram
                int plano_id FK
                text nome_atleta
                int quantidade
+               real preco_unitario
+               real valor_total
                text data
                text status }
+    PAGAMENTOS { int id PK
+                 int pedido_id FK
+                 real valor
+                 text metodo
+                 text status
+                 text registrado_em }
     CONTATOS { int id PK
                text nome
                text email
                text mensagem
                text criado_em }
+    ESCALACOES { int plano_id PK
+                 text formacao
+                 text titulares
+                 text atualizado_em }
+    PRESENCAS { int pedido_id PK
+                text data PK
+                int presente }
 ```
-- Restrições: `NOT NULL`, `UNIQUE` (email, nome do plano), `CHECK` (preço > 0, vagas >= 0, quantidade 1..12, status e categoria em listas fixas) e `FOREIGN KEY ... ON DELETE RESTRICT`.
+- Tabelas: `clientes`, `planos`, `pedidos`, `pagamentos`, `contatos`, `escalacoes` e `presencas`.
+- **Preservação histórica:** `pedidos` grava `preco_unitario` e `valor_total` no momento da matrícula; se o preço do plano mudar depois, os pedidos antigos continuam com o valor da época.
+- Restrições: `NOT NULL`, `UNIQUE` (email, nome do plano), `CHECK` (preço e valores > 0, vagas >= 0, quantidade 1..12, status, categoria e método em listas fixas) e chaves estrangeiras: `ON DELETE RESTRICT` em `pedidos` (não apaga cliente/plano com pedidos) e `ON DELETE CASCADE` em `pagamentos`, `escalacoes` e `presencas`.
 - Esquema completo em `schema.sql` (SQLite) e `schema_pg.sql` (PostgreSQL); dados fictícios em `seed.sql`.
 
 ### Arquitetura
-`Navegador (HTML/JS)  →  API Flask (app.py)  →  SQLite (futgestao.db)`
+`Navegador (HTML/JS)  →  API Flask (app.py)  →  db.py  →  SQLite (futgestao.db) ou PostgreSQL (Neon)`
 
 ### Rotas principais
 | Método e rota | Acesso | Função |
 |---|---|---|
 | `GET /api/planos` | público | lista planos disponíveis |
-| `POST /api/pedidos` | público | matrícula (cliente + pedido + baixa de vaga) |
+| `POST /api/pedidos` | público | matrícula (cliente + pedido com preço histórico + pagamento pendente + baixa de vaga, em transação) |
 | `POST /api/contatos` | público | grava mensagem de contato |
 | `POST /api/chat` | público | pergunta ao assistente |
 | `GET /api/pedidos?status=&plano_id=` | admin | pedidos (JOIN), com filtro opcional por status e por turma |
-| `PATCH /api/pedidos/<id>` | admin | atualiza status (cancelar devolve a vaga) |
+| `PATCH /api/pedidos/<id>` | admin | atualiza status (pago confirma o pagamento; cancelar devolve a vaga e estorna o pagamento pendente) |
 | `DELETE /api/pedidos/<id>` | admin | exclui, só se cancelado |
 | `GET /api/resumo` | admin | métricas e receita por plano (agregação) |
 | `POST/PUT/DELETE /api/planos` | admin | cadastro, atualização e exclusão de planos |
@@ -147,11 +167,11 @@ Interpretação: antes, o SQLite lia a tabela inteira e ordenava o resultado num
 No PostgreSQL (`docs/explain_postgres.sql`, com 50 mil linhas de teste inseridas e desfeitas por `ROLLBACK`), o plano passou de `Seq Scan on pedidos` com filtro `status = 'pendente'` para `Bitmap Index Scan on idx_pedidos_status_data`, e o custo estimado caiu de cerca de 1359 para 834. O custo é uma estimativa do planejador, não um tempo medido.
 
 ### Segurança e reprodução
-- Todas as consultas usam parâmetros `?` (nenhum SQL é montado com texto do usuário); há teste de tentativa de SQL injection.
+- Todas as consultas usam parâmetros (`?` no SQLite, convertido para `%s` no PostgreSQL; nenhum SQL é montado com texto do usuário); há teste de tentativa de SQL injection.
 - Validação de campos obrigatórios, tipos, tamanhos, e-mail e telefone no servidor.
 - Rotas administrativas exigem `X-Admin-Token` (comparação em tempo constante); sem `ADMIN_TOKEN` configurado, ficam bloqueadas.
 - Segredos só no `.env` (ignorado pelo Git); `.env.example` sem credenciais.
-- Transações (`BEGIN IMMEDIATE`) na matrícula e no cancelamento, para manter as vagas consistentes.
+- Transações (`BEGIN IMMEDIATE` no SQLite, `BEGIN` no PostgreSQL) na matrícula, no cancelamento e no registro de presenças, para manter pedido, pagamento e vagas consistentes.
 
 ## Estrutura de pastas
 ```
@@ -159,9 +179,8 @@ futgestao/
 ├── app.py              # API Flask e validações
 ├── db.py               # conexão e criação do banco
 ├── chatbot.py          # persona, contexto e chamada à API do Gemini
-├── schema.sql          # tabelas (SQLite)
-├── schema_pg.sql       # tabelas (PostgreSQL/Neon) (SQLite)
-├── schema_pg.sql       # tabelas e restrições (PostgreSQL/Neon)
+├── schema.sql          # 7 tabelas e restrições (SQLite)
+├── schema_pg.sql       # 7 tabelas e restrições (PostgreSQL/Neon)
 ├── indice.sql          # índice adicional
 ├── seed.sql            # dados fictícios
 ├── consultas.sql       # consultas documentadas
@@ -171,7 +190,7 @@ futgestao/
 ├── templates/          # index.html (site), admin.html (painel)
 ├── static/             # css/, js/, images/ (logo, favicon, hero e sobre)
 ├── docs/               # explain.py, explain_postgres.sql, neon_tudo.sql, evidencias.py, evidências e CHECKLIST_AV3.md
-└── tests/              # test_api.py
+└── tests/              # test_api.py (19 testes)
 ```
 
 ## Pendências do grupo (fora do código)
