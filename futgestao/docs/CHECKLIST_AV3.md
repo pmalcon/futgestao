@@ -31,9 +31,9 @@ Legenda: ✅ atendido no código (com onde ver) · ⚠️ depende do grupo (não
 
 | Requisito obrigatório | Status | Onde ver / como comprovar |
 |---|---|---|
-| 3 ou mais tabelas, PK em todas | ✅ | 4 tabelas em `schema.sql`: `clientes`, `planos`, `pedidos`, `contatos` (todas `INTEGER PRIMARY KEY`) |
-| Pelo menos 2 relacionamentos por FK | ✅ | `pedidos.cliente_id → clientes.id` e `pedidos.plano_id → planos.id`. Prova: `docs/evidencias_consultas.txt` mostra o banco rejeitando FK inválida |
-| Persistência real (sobrevive a atualizar/reiniciar) | ✅ | SQLite em arquivo. Teste `test_pedido_persiste_e_baixa_vaga` reinicia a aplicação e relê o dado |
+| 3 ou mais tabelas, PK em todas | ✅ | 7 tabelas em `schema.sql`: `clientes`, `planos`, `pedidos`, `pagamentos`, `contatos`, `escalacoes`, `presencas` (todas com PK; `escalacoes` usa `plano_id` e `presencas` usa `pedido_id + data`) |
+| Pelo menos 2 relacionamentos por FK | ✅ | `pedidos.cliente_id → clientes.id`, `pedidos.plano_id → planos.id`, `pagamentos.pedido_id → pedidos.id`, `escalacoes.plano_id → planos.id` e `presencas.pedido_id → pedidos.id`. Prova: `docs/evidencias_consultas.txt` mostra o banco rejeitando FK inválida |
+| Persistência real (sobrevive a atualizar/reiniciar) | ✅ | SQLite em arquivo. Teste `test_02_pedido_persiste_e_baixa_vaga` reinicia a aplicação e relê o dado |
 | Cadastro e consulta de produtos | ✅ | `POST /api/planos` (painel) e `GET /api/planos` |
 | Cadastro e consulta de contato/pedido | ✅ | `POST /api/pedidos`, `POST /api/contatos`, `GET /api/pedidos`, `GET /api/contatos` |
 | Formulário obrigatório salva no banco | ✅ | Matrícula e Contato (conferir no painel `/admin`) |
