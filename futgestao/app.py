@@ -25,7 +25,9 @@ TRANSICOES = {"pendente": {"pago", "cancelado"}, "pago": {"cancelado"}, "cancela
 
 SQL_PEDIDOS = """
 SELECT p.id, c.nome AS responsavel, c.email, c.telefone, p.nome_atleta, pl.nome AS plano,
-       p.quantidade, ROUND(p.quantidade * pl.preco_mensal, 2) AS total, p.status, p.data
+       p.quantidade,
+       COALESCE(p.valor_total, ROUND(p.quantidade * COALESCE(p.preco_unitario, pl.preco_mensal), 2)) AS total,
+       p.status, p.data
 FROM pedidos p
 JOIN clientes c ON c.id  = p.cliente_id
 JOIN planos  pl ON pl.id = p.plano_id
@@ -35,10 +37,12 @@ ORDER BY p.data DESC
 
 SQL_RESUMO = """
 SELECT pl.nome AS plano, COUNT(p.id) AS pedidos_pagos,
-       ROUND(COALESCE(SUM(p.quantidade * pl.preco_mensal), 0), 2) AS receita
+       ROUND(COALESCE(SUM(
+           COALESCE(p.valor_total, ROUND(p.quantidade * COALESCE(p.preco_unitario, pl.preco_mensal), 2))
+       ), 0), 2) AS receita
 FROM planos pl
 LEFT JOIN pedidos p ON p.plano_id = pl.id AND p.status = 'pago'
-GROUP BY pl.id
+GROUP BY pl.id, pl.nome
 ORDER BY receita DESC
 """
 
@@ -303,16 +307,22 @@ def create_app(database=None):
             else:
                 cid = cli["id"]
                 con.execute("UPDATE clientes SET nome = ?, telefone = ? WHERE id = ?", (nome, telefone, cid))
+            preco_unit = round(float(plano["preco_mensal"]), 2)
+            total = round(preco_unit * qtd, 2)
             pid = con.execute(
-                "INSERT INTO pedidos (cliente_id, plano_id, nome_atleta, quantidade) VALUES (?,?,?,?) RETURNING id",
-                (cid, plano_id, atleta, qtd),
+                "INSERT INTO pedidos (cliente_id, plano_id, nome_atleta, quantidade, preco_unitario, valor_total) "
+                "VALUES (?,?,?,?,?,?) RETURNING id",
+                (cid, plano_id, atleta, qtd, preco_unit, total),
             ).fetchone()["id"]
+            con.execute(
+                "INSERT INTO pagamentos (pedido_id, valor, metodo, status) VALUES (?,?,?,?)",
+                (pid, total, "pix", "pendente"),
+            )
             con.execute("UPDATE planos SET vagas = vagas - 1 WHERE id = ?", (plano_id,))
             con.commit()
         except Exception:
             con.rollback()
             raise
-        total = round(plano["preco_mensal"] * qtd, 2)
         return jsonify({"id": pid, "plano": plano["nome"], "total": total, "status": "pendente"}), 201
 
     @app.get("/api/pedidos")
@@ -353,8 +363,17 @@ def create_app(database=None):
                 con.rollback()
                 return erro(409, f"Não é possível mudar de '{ped['status']}' para '{novo}'.")
             con.execute("UPDATE pedidos SET status = ? WHERE id = ?", (novo, pid))
-            if novo == "cancelado":  # devolve a vaga
+            if novo == "pago":
+                con.execute(
+                    "UPDATE pagamentos SET status = 'confirmado' WHERE pedido_id = ? AND status = 'pendente'",
+                    (pid,),
+                )
+            elif novo == "cancelado":  # devolve a vaga e estorna pagamento pendente
                 con.execute("UPDATE planos SET vagas = vagas + 1 WHERE id = ?", (ped["plano_id"],))
+                con.execute(
+                    "UPDATE pagamentos SET status = 'estornado' WHERE pedido_id = ? AND status <> 'confirmado'",
+                    (pid,),
+                )
             con.commit()
         except Exception:
             con.rollback()
