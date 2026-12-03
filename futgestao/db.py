@@ -60,7 +60,6 @@ class SqliteConexao:
     for_update = ""
 
     def __init__(self, caminho):
-        # isolation_level=None: autocommit; transações são abertas manualmente.
         self.con = sqlite3.connect(caminho, isolation_level=None)
         self.con.row_factory = sqlite3.Row
         self.con.execute("PRAGMA foreign_keys = ON")
@@ -99,7 +98,6 @@ class PgConexao:
         if psycopg is None:
             raise RuntimeError("DATABASE_URL definida, mas o driver não está instalado. "
                                "Rode: pip install -r requirements-postgres.txt")
-        # prepare_threshold=None: compatível com o pooler do Neon (PgBouncer).
         self.con = psycopg.connect(url, autocommit=True, row_factory=dict_row,
                                    prepare_threshold=None, connect_timeout=15)
 
@@ -118,7 +116,7 @@ class PgConexao:
         self.con.execute("ROLLBACK")
 
     def script(self, texto):
-        for comando in _dividir(texto):   # sem parâmetros: "?" e "%" nos textos ficam intactos
+        for comando in _dividir(texto):
             self.con.execute(comando)
 
     def close(self):
@@ -129,23 +127,53 @@ def connect(destino):
     return PgConexao(destino) if eh_postgres(destino) else SqliteConexao(destino)
 
 
+def _garantir_colunas_historicas(con, pg):
+    """Garante preco_unitario e valor_total em pedidos e preenche registros antigos."""
+    if pg:
+        con.execute("ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS preco_unitario NUMERIC(8,2)")
+        con.execute("ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS valor_total NUMERIC(10,2)")
+    else:
+        cols = {r["name"] for r in con.execute("PRAGMA table_info(pedidos)").fetchall()}
+        if "preco_unitario" not in cols:
+            con.execute("ALTER TABLE pedidos ADD COLUMN preco_unitario REAL")
+        if "valor_total" not in cols:
+            con.execute("ALTER TABLE pedidos ADD COLUMN valor_total REAL")
+
+    con.execute("""
+        UPDATE pedidos
+        SET preco_unitario = COALESCE(
+            preco_unitario,
+            (SELECT pl.preco_mensal FROM planos pl WHERE pl.id = pedidos.plano_id)
+        )
+        WHERE preco_unitario IS NULL
+    """)
+    con.execute("""
+        UPDATE pedidos
+        SET valor_total = COALESCE(
+            valor_total,
+            ROUND(quantidade * preco_unitario, 2)
+        )
+        WHERE valor_total IS NULL
+    """)
+
+
 def init_db(destino, com_dados=True):
     """Cria o esquema (e os dados fictícios, se o banco estiver vazio)."""
     con = connect(destino)
     try:
         pg = isinstance(con, PgConexao)
         con.script(ler_sql("schema_pg.sql" if pg else "schema.sql"))
+        _garantir_colunas_historicas(con, pg)
         con.script(ler_sql("indice.sql"))
         vazio = con.execute("SELECT COUNT(*) AS n FROM planos").fetchone()["n"] == 0
         if com_dados and vazio:
-            if not pg:  # executescript do SQLite já cuida do commit
+            if not pg:
                 con.script(ler_sql("seed.sql"))
             else:
                 con.begin()
                 try:
                     con.script(ler_sql("seed.sql"))
-                    # ids explícitos no seed: alinha as sequências para os próximos INSERTs
-                    for t in ("clientes", "planos", "pedidos", "contatos"):
+                    for t in ("clientes", "planos", "pedidos", "pagamentos", "contatos"):
                         con.execute(f"SELECT setval(pg_get_serial_sequence('{t}', 'id'), "
                                     f"(SELECT COALESCE(MAX(id), 1) FROM {t}))")
                     con.commit()
